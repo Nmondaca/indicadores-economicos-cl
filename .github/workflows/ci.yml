@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Ruff y pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+
+  dags:
+    name: Integridad de DAGs (imagen de Airflow)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t indicadores-airflow:ci .
+      - run: >
+          docker run --rm -v "$PWD:/opt/airflow/src" -w /opt/airflow/src
+          -e PYTHONPATH=/opt/airflow/src
+          --entrypoint python indicadores-airflow:ci -m pytest tests/test_dags.py -v
+
+  terraform:
+    name: Terraform fmt y validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  dbt:
+    name: dbt build contra dbt_ci
+    runs-on: ubuntu-latest
+    # Se activa cuando existe la variable del repositorio GCP_PROJECT_ID (ver README)
+    if: vars.GCP_PROJECT_ID != ''
+    permissions:
+      contents: read
+      id-token: write  # para Workload Identity Federation
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION || 'southamerica-west1' }}
+      DBT_TARGET: ci
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SA_CI }}
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --only-group dbt
+        working-directory: .
+      - run: uv run --no-sync dbt build --profiles-dir . --full-refresh

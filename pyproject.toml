@@ -1,0 +1,43 @@
+[project]
+name = "indicadores-economicos-cl"
+version = "0.1.0"
+description = "Pipeline diario de indicadores económicos de Chile: Airflow 3, dbt y BigQuery."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.28",
+    "pydantic>=2.14",
+    "pyarrow>=26",
+    # dbt-bigquery fija google-cloud-storage<3.2; se dejan cotas amplias para no chocar
+    "google-cloud-storage>=2.18",
+    "google-cloud-bigquery>=3.30",
+    "tzdata>=2025.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "respx>=0.22",
+    "ruff>=0.17",
+]
+dbt = [
+    "dbt-core>=1.12,<1.13",
+    "dbt-bigquery>=1.12,<1.13",
+]
+
+[tool.uv]
+default-groups = ["dev", "dbt"]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["dbt/target", "dbt/dbt_packages", "logs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PL", "RUF"]
+# PLC0415: en las tareas de Airflow se importa dentro de la función para que el parseo de DAGs sea rápido
+ignore = ["PLR2004", "PLR0913", "PLC0415"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

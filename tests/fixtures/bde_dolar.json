@@ -1,0 +1,16 @@
+{
+  "Codigo": 0,
+  "Descripcion": "Success",
+  "Series": {
+    "descripEsp": "Tipo de cambio nominal (dólar observado $CLP/USD)",
+    "descripIng": "Nominal exchange rate (observed dollar CLP/USD)",
+    "seriesId": "F073.TCO.PRE.Z.D",
+    "Obs": [
+      {"indexDateString": "01-10-2026", "value": "985.32", "statusCode": "OK"},
+      {"indexDateString": "02-10-2026", "value": "990.10", "statusCode": "OK"},
+      {"indexDateString": "03-10-2026", "value": "NaN", "statusCode": "ND"},
+      {"indexDateString": "05-10-2026", "value": "992.45", "statusCode": "OK"}
+    ]
+  },
+  "SeriesInfos": []
+}

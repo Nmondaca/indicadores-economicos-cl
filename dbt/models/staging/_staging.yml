@@ -1,0 +1,18 @@
+models:
+  - name: stg_bde__series
+    description: Series del Banco Central (API BDE), una fila por serie y fecha.
+    columns: &columnas_staging
+      - name: codigo_origen
+        data_tests: [not_null]
+      - name: fecha
+        data_tests: [not_null]
+      - name: valor
+        data_tests: [not_null]
+
+  - name: stg_cmf__indicadores
+    description: Indicadores de la CMF, una fila por recurso y fecha.
+    columns: *columnas_staging
+
+  - name: stg_mindicador__indicadores
+    description: Indicadores de mindicador.cl (respaldo), una fila por indicador y fecha.
+    columns: *columnas_staging

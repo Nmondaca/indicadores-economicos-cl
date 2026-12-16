@@ -1,0 +1,51 @@
+seeds:
+  - name: indicadores
+    description: Catálogo de indicadores. `valor_min` y `valor_max` definen el rango aceptado en los tests.
+    config:
+      column_types:
+        valor_min: float64
+        valor_max: float64
+    columns:
+      - name: indicador_id
+        data_tests: [unique, not_null]
+      - name: frecuencia
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [diaria, mensual]
+      - name: tipo_valor
+        description: "`nivel` (precio o índice) o `tasa` (porcentaje). Define cómo se calcula la variación."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [nivel, tasa]
+
+  - name: mapeo_series
+    description: >
+      Qué serie de cada fuente corresponde a cada indicador. Lo leen dbt y los extractores de
+      Python. `prioridad` define qué fuente gana cuando varias informan el mismo día (1 = mayor),
+      y `factor` convierte unidades si la fuente usa otra escala.
+    config:
+      column_types:
+        factor: float64
+    columns:
+      - name: indicador_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('indicadores')
+                field: indicador_id
+      - name: fuente
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [bde, cmf, mindicador]
+
+  - name: feriados
+    description: Feriados legales de Chile. Fuente de referencia, feriados.cl; revisar cada año.
+    config:
+      column_types:
+        fecha: date
+    columns:
+      - name: fecha
+        data_tests: [unique, not_null]

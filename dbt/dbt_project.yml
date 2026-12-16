@@ -1,0 +1,32 @@
+name: indicadores
+version: "0.1.0"
+config-version: 2
+profile: indicadores
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  fecha_inicio: "2026-01-01"
+  dias_futuro_dim_fecha: 60
+
+models:
+  indicadores:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  indicadores:
+    +schema: staging

@@ -1,0 +1,11 @@
+models:
+  - name: int_observaciones_mapeadas
+    description: >
+      Observaciones de todas las fuentes con su indicador canónico. Puede haber varias filas por
+      indicador y fecha (una por fuente); sirve para comparar fuentes entre sí.
+
+  - name: int_indicadores_unificados
+    description: Un valor por indicador y fecha, elegido según la prioridad de la fuente.
+    columns:
+      - name: n_fuentes
+        description: Cuántas fuentes informaron ese indicador ese día.

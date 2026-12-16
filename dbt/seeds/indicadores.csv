@@ -1,0 +1,9 @@
+indicador_id,nombre,unidad,frecuencia,tipo_valor,valor_min,valor_max
+dolar_observado,Dólar observado,CLP por USD,diaria,nivel,500,1500
+euro,Euro,CLP por EUR,diaria,nivel,600,1700
+uf,Unidad de Fomento,CLP,diaria,nivel,30000,50000
+utm,Unidad Tributaria Mensual,CLP,mensual,nivel,50000,100000
+ipc_variacion_mensual,IPC (variación mensual),%,mensual,tasa,-5,5
+tpm,Tasa de Política Monetaria,% anual,diaria,tasa,0,20
+imacec_variacion_anual,Imacec (variación anual),%,mensual,tasa,-30,30
+cobre,Precio del cobre (BML),USD por libra,diaria,nivel,1,15

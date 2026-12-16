@@ -1,0 +1,107 @@
+models:
+  - name: dim_indicador
+    description: Un registro por indicador, con su unidad, frecuencia y fuentes por prioridad.
+    columns:
+      - name: indicador_id
+        data_tests: [unique, not_null]
+
+  - name: dim_fecha
+    description: Calendario con días hábiles según los feriados legales de Chile.
+    columns:
+      - name: fecha
+        data_tests: [unique, not_null]
+
+  - name: fct_indicadores_diarios
+    description: >
+      Grano: un indicador por día. Los indicadores mensuales (UTM, IPC, Imacec) se registran
+      con la fecha del primer día del mes al que corresponden. La UF incluye días futuros
+      porque se publica por adelantado.
+    columns:
+      - name: indicador_fecha_id
+        data_tests: [unique, not_null]
+      - name: fecha
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_fecha')
+                field: fecha
+      - name: indicador_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_indicador')
+                field: indicador_id
+      - name: valor
+        data_tests: [not_null]
+      - name: fuente
+        description: Fuente elegida para ese día (la de mejor prioridad disponible).
+      - name: cargado_en
+        data_tests: [not_null]
+
+  - name: fct_indicadores_mensuales
+    description: >
+      Promedio, mínimo, máximo y último valor por indicador y mes. Las variaciones están en %
+      para los niveles (dólar, UF, UTM, cobre) y en puntos porcentuales para las tasas
+      (TPM, IPC, Imacec).
+    columns:
+      - name: indicador_id
+        data_tests: [not_null]
+      - name: mes
+        data_tests: [not_null]
+
+  - name: rpt_indicadores_dashboard
+    description: >
+      Fuente única del dashboard de Looker Studio. Una fila por indicador y fecha (sin fechas
+      futuras), con nombre y unidad, más la serie calculada `ipc_acumulado_anio`.
+      Fuente de los datos: Banco Central de Chile (BDE) y CMF; elaboración propia.
+    columns:
+      - name: fecha
+        data_tests: [not_null]
+      - name: indicador_id
+        data_tests: [not_null]
+      - name: valor
+        data_tests: [not_null]
+      - name: es_ultimo
+        description: Verdadero solo en la fecha más reciente de cada indicador.
+
+unit_tests:
+  - name: ipc_acumulado_compone_las_variaciones_mensuales
+    model: rpt_indicadores_dashboard
+    given:
+      - input: ref('fct_indicadores_diarios')
+        rows:
+          - {indicador_id: ipc_variacion_mensual, fecha: "2026-01-01", valor: 1.0, fuente: bde}
+          - {indicador_id: ipc_variacion_mensual, fecha: "2026-02-01", valor: 1.0, fuente: bde}
+      - input: ref('dim_indicador')
+        rows:
+          - {indicador_id: ipc_variacion_mensual, nombre: IPC, unidad: "%", frecuencia: mensual}
+    expect:
+      rows:
+        - {indicador_id: ipc_variacion_mensual, fecha: "2026-01-01", valor: 1.0}
+        - {indicador_id: ipc_variacion_mensual, fecha: "2026-02-01", valor: 1.0}
+        - {indicador_id: ipc_acumulado_anio, fecha: "2026-01-01", valor: 1.0}
+        - {indicador_id: ipc_acumulado_anio, fecha: "2026-02-01", valor: 2.01}
+
+
+  - name: variacion_mensual_en_pct_para_niveles_y_puntos_para_tasas
+    model: fct_indicadores_mensuales
+    given:
+      - input: ref('fct_indicadores_diarios')
+        rows:
+          - {indicador_id: dolar_observado, fecha: "2026-01-05", valor: 900}
+          - {indicador_id: dolar_observado, fecha: "2026-01-30", valor: 950}
+          - {indicador_id: dolar_observado, fecha: "2026-02-27", valor: 1045}
+          - {indicador_id: tpm, fecha: "2026-01-30", valor: 5.0}
+          - {indicador_id: tpm, fecha: "2026-02-27", valor: 4.75}
+      - input: ref('indicadores')
+        rows:
+          - {indicador_id: dolar_observado, tipo_valor: nivel}
+          - {indicador_id: tpm, tipo_valor: tasa}
+    expect:
+      rows:
+        - {indicador_id: dolar_observado, mes: "2026-01-01", ultimo_valor: 950, promedio: 925, variacion_mensual: null}
+        - {indicador_id: dolar_observado, mes: "2026-02-01", ultimo_valor: 1045, promedio: 1045, variacion_mensual: 10}
+        - {indicador_id: tpm, mes: "2026-01-01", ultimo_valor: 5.0, promedio: 5.0, variacion_mensual: null}
+        - {indicador_id: tpm, mes: "2026-02-01", ultimo_valor: 4.75, promedio: 4.75, variacion_mensual: -0.25}

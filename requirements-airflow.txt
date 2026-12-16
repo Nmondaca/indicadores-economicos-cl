@@ -1,0 +1,9 @@
+# Se instalan sobre la imagen oficial de Airflow (ver Dockerfile)
+httpx>=0.28
+pydantic>=2.10
+pyarrow>=18
+google-cloud-storage>=2.18
+google-cloud-bigquery>=3.30
+# Para correr los tests de integridad de DAGs dentro del contenedor
+pytest>=8.3
+respx>=0.22
