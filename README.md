@@ -32,7 +32,7 @@ flowchart LR
 ```
 
 - **Infraestructura** (bucket, datasets, tabla raw, cuentas de servicio e IAM): Terraform, en [`terraform/`](terraform/).
-- **Calidad del código**: Ruff, pytest, integridad de DAGs, `terraform validate` y `dbt build` en [GitHub Actions](.github/workflows/ci.yml).
+- **Calidad del código**: Ruff, pytest, integridad de DAGs, `terraform validate` y `dbt build` en [GitHub Actions](.github/workflows/ci.yml), con caché de uv y cancelación de corridas obsoletas de la misma rama.
 
 ### Flujo diario
 
@@ -56,6 +56,10 @@ El DAG `backfill_indicadores` carga un rango histórico, dividido por año.
 | **LocalExecutor** | Para este volumen, Celery y Redis solo suman RAM | CeleryExecutor del compose oficial |
 | **dbt en un entorno virtual propio** dentro de la imagen | Evita conflictos de dependencias con Airflow | Instalar todo en el mismo entorno |
 | **Respeto al límite del BDE** (5 consultas/s por cuenta) | Pausa de 0,5 s entre llamadas y backfill sin paralelismo | Llamadas en paralelo |
+| **Reintentos solo ante fallos transitorios** (red, 5xx, 429) con espera exponencial y respeto de `Retry-After` (tope 60 s) | Es lo que piden las APIs que limitan tasa; un 4xx (credenciales, parámetros) no se arregla reintentando | Reintentar todo, o ignorar `Retry-After` |
+| **Errores HTTP sin credenciales en el mensaje** (`ErrorHTTP` omite la query string) | El token del BDE y la API key de la CMF viajan en la URL; `httpx.HTTPStatusError` la mostraría completa en los logs de Airflow | `raise_for_status()` de httpx |
+| **Conexiones HTTP cerradas explícitamente** (clientes como context manager) | Evita sockets abiertos en workers de larga vida; si se inyecta un `httpx.Client` externo, no se cierra | Dejar el cierre al recolector de basura |
+| **Alertas que nunca hacen fallar el callback** | Si Slack está caído, el error original de la tarea debe seguir visible; el fallo de notificación queda como advertencia sin la URL del webhook | Propagar la excepción del webhook |
 
 ## Modelo de datos
 
@@ -89,7 +93,7 @@ Documentación completa de dbt (modelos, columnas y linaje): [`docs/dbt_docs.htm
   - `fuentes_concuerdan` (aviso): diferencias entre fuentes por sobre el redondeo
   - unit tests de las variaciones (% vs. puntos) y del IPC acumulado
   - frescura de la fuente: aviso a los 2 días y error a los 4
-- **Python:** 32 tests con pytest. Cubren los extractores con respuestas simuladas copiadas del formato real (errores, reintentos, codificación ISO-8859-1), el catálogo, el Parquet y la integridad de los DAGs.
+- **Python:** 40 tests con pytest (35 fuera de Airflow + 5 de integridad de DAGs, que corren en la imagen de Airflow). Cubren los extractores con respuestas simuladas copiadas del formato real (errores, reintentos, `Retry-After`, codificación ISO-8859-1), que los errores no filtren credenciales, el cierre de conexiones, las alertas, el catálogo y el Parquet.
 
 ## Cómo ejecutarlo
 
