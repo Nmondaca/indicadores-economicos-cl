@@ -7,18 +7,18 @@ from datetime import date
 
 import httpx
 
-from include.extractors.http import get_json, nuevo_cliente
+from include.extractors.http import ClienteHTTP, get_json
 from include.extractors.modelos import ErrorFuente, Observacion, en_rango
 
 URL = "https://api.cmfchile.cl/api-sbifv3/recursos_api"
 
 
-class ClienteCMF:
+class ClienteCMF(ClienteHTTP):
     def __init__(self, api_key: str, client: httpx.Client | None = None):
         if not api_key:
             raise ValueError("falta CMF_API_KEY")
+        super().__init__(client)
         self._api_key = api_key
-        self._client = client or nuevo_cliente()
 
     def obtener_serie(self, recurso: str, desde: date, hasta: date) -> list[Observacion]:
         """`recurso` es el nombre del recurso en la API: uf, dolar, euro, utm, ipc."""

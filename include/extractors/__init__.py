@@ -2,6 +2,7 @@
 
 import csv
 import os
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -41,10 +42,15 @@ def _cliente(fuente: Fuente):
 
 
 def extraer_fuente(fuente: Fuente, desde: date, hasta: date, cliente=None) -> list[Observacion]:
-    """Extrae todas las series del catálogo para una fuente en el rango [desde, hasta]."""
-    cliente = cliente or _cliente(fuente)
+    """Extrae todas las series del catálogo para una fuente en el rango [desde, hasta].
+
+    Las series se piden en secuencia (nunca en paralelo) por el límite de consultas del BDE.
+    Si el cliente se crea aquí, su conexión HTTP se cierra al terminar, aunque falle.
+    """
     codigos = [s.codigo_origen for s in cargar_mapeo() if s.fuente == fuente]
+    cliente_ctx = nullcontext(cliente) if cliente is not None else _cliente(fuente)
     obs: list[Observacion] = []
-    for codigo in codigos:
-        obs.extend(cliente.obtener_serie(codigo, desde, hasta))
+    with cliente_ctx as c:
+        for codigo in codigos:
+            obs.extend(c.obtener_serie(codigo, desde, hasta))
     return obs

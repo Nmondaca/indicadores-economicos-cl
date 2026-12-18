@@ -11,14 +11,14 @@ from datetime import date, datetime
 
 import httpx
 
-from include.extractors.http import get_json, nuevo_cliente
+from include.extractors.http import ClienteHTTP, get_json
 from include.extractors.modelos import ErrorFuente, Observacion
 
 URL = "https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx"
 PAUSA_ENTRE_LLAMADAS = 0.5  # 2 consultas por segundo como máximo
 
 
-class ClienteBDE:
+class ClienteBDE(ClienteHTTP):
     def __init__(
         self,
         token: str,
@@ -27,8 +27,8 @@ class ClienteBDE:
     ):
         if not token:
             raise ValueError("falta BDE_TOKEN")
+        super().__init__(client)
         self._token = token
-        self._client = client or nuevo_cliente()
         self._pausa = pausa
         self._ultima_llamada = float("-inf")
 

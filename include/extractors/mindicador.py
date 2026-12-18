@@ -3,19 +3,14 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-import httpx
-
-from include.extractors.http import get_json, nuevo_cliente
+from include.extractors.http import ClienteHTTP, get_json
 from include.extractors.modelos import Observacion, en_rango
 
 URL = "https://mindicador.cl/api"
 ZONA_CL = ZoneInfo("America/Santiago")
 
 
-class ClienteMindicador:
-    def __init__(self, client: httpx.Client | None = None):
-        self._client = client or nuevo_cliente()
-
+class ClienteMindicador(ClienteHTTP):
     def obtener_serie(self, codigo: str, desde: date, hasta: date) -> list[Observacion]:
         obs: list[Observacion] = []
         for anio in range(desde.year, hasta.year + 1):
